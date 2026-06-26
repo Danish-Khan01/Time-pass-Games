@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fill Guess - Math Edition</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0a1a;
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden;
+        }
+
+        .menu-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            width: 100%;
+            padding: 20px;
+        }
+
+        .game-title {
+            font-size: 3.5rem;
+            font-weight: 800;
+            text-align: center;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #00d4ff, #7b2cbf, #ff006e);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: titlePulse 3s ease-in-out infinite;
+        }
+
+        @keyframes titlePulse {
+            0%, 100% { filter: brightness(1); }
+            50% { filter: brightness(1.2); }
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            color: #888;
+            margin-bottom: 20px;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+        }
+
+        .game-desc {
+            color: #aaa;
+            text-align: center;
+            max-width: 500px;
+            margin-bottom: 40px;
+            line-height: 1.6;
+        }
+
+        .game-cards {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        .game-card {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 20px;
+            padding: 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .game-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(0,212,255,0.3);
+            box-shadow: 0 10px 40px rgba(0,212,255,0.1);
+        }
+
+        .game-card h2 {
+            font-size: 1.5rem;
+            margin-bottom: 8px;
+            color: #00d4ff;
+        }
+
+        .game-card p {
+            color: #aaa;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        .game-card .icon {
+            font-size: 2.5rem;
+            margin-bottom: 15px;
+        }
+
+        .game-screen {
+            display: none;
+            width: 100%;
+            min-height: 100vh;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .game-screen.active {
+            display: flex;
+        }
+
+        .game-header {
+            width: 100%;
+            max-width: 900px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 15px 20px;
+            background: rgba(255,255,255,0.03);
+            border-radius: 15px;
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+
+        .back-btn {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: #fff;
+            padding: 10px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.2s;
+        }
+
+        .back-btn:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        .game-name {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #00d4ff;
+        }
+
+        .score-board {
+            display: flex;
+            gap: 30px;
+        }
+
+        .score-item {
+            text-align: center;
+        }
+
+        .score-item .label {
+            font-size: 0.8rem;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .score-item .value {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .score-item.p1 .value { color: #00d4ff; }
+        .score-item.p2 .value { color: #ff006e; }
+
+        .round-info {
+            color: #888;
+            font-size: 0.9rem;
+        }
+
+        /* ===== GAME AREA ===== */
+        .g6-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            width: 100%;
+            max-width: 1000px;
+        }
+
+        .g6-shape-area {
+            display: flex;
+            gap: 40px;
+            width: 100%;
+            justify-content: center;
+            flex-wrap: wrap;
+            align-items: flex-start;
+        }
+
+        .g6-player-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            padding: 25px;
+            background: rgba(255,255,255,0.03);
+            border-radius: 20px;
+            border: 2px solid rgba(255,255,255,0.1);
+            min-width: 320px;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        .g6-player-section.active {
+            border-color: #00d4ff;
+            box-shadow: 0 0 30px rgba(0, 212, 255, 0.1);
+        }
+
+        .g6-player-section.p2-active {
+            border-color: #ff006e;
+            box-shadow: 0 0 30px rgba(255, 0, 110, 0.1);
+        }
+
+        .g6-player-section.submitted {
+            border-color: rgba(255,255,255,0.05);
+            opacity: 0.7;
+        }
+
+        .g6-player-name {
+            font-size: 1.3rem;
+            font-weight: 600;
+        }
+
+        .g6-player-name.p1 { color: #00d4ff; }
+        .g6-player-name.p2 { color: #ff006e; }
+
+        .g6-canvas-wrapper {
+            position: relative;
+            display: flex;
+            justify-content: center;
+        }
+
+        .g6-canvas {
+            border-radius: 12px;
+        }
+
+        .g6-guess-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+        }
+
+        .g6-guess-input {
+            width: 120px;
+            padding: 12px 15px;
+            font-size: 1.5rem;
+            font-weight: 700;
+            text-align: center;
+            background: rgba(255,255,255,0.05);
+            border: 2px solid rgba(255,255,255,0.2);
+            border-radius: 12px;
+            color: #fff;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .g6-guess-input:focus {
+            border-color: #00d4ff;
+        }
+
+        .g6-guess-input:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .g6-guess-label {
+            color: #888;
+            font-size: 0.85rem;
+        }
+
+        .g6-submit-btn {
+            padding: 10px 30px;
+            font-size: 1rem;
+            font-weight: 700;
+            border: 2px solid;
+            border-radius: 10px;
+            background: transparent;
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+        }
+
+        .g6-submit-btn.p1 { border-color: #00d4ff; color: #00d4ff; }
+        .g6-submit-btn.p2 { border-color: #ff006e; color: #ff006e; }
+
+        .g6-submit-btn:hover {
+            transform: scale(1.05);
+            background: rgba(255,255,255,0.05);
+        }
+
+        .g6-submit-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .g6-result {
+            font-size: 1rem;
+            color: #888;
+            min-height: 24px;
+            text-align: center;
+        }
+
+        .g6-hint-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            padding: 15px;
+            background: rgba(255,215,0,0.05);
+            border: 1px solid rgba(255,215,0,0.2);
+            border-radius: 12px;
+            width: 100%;
+        }
+
+        .g6-hint-title {
+            color: #ffd700;
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .g6-hint-content {
+            color: #ccc;
+            font-size: 0.9rem;
+            text-align: center;
+            line-height: 1.5;
+            font-family: 'Courier New', monospace;
+        }
+
+        .g6-hint-btn {
+            padding: 8px 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            border: 1px solid rgba(255,215,0,0.4);
+            border-radius: 8px;
+            background: rgba(255,215,0,0.1);
+            color: #ffd700;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .g6-hint-btn:hover {
+            background: rgba(255,215,0,0.2);
+        }
+
+        .g6-hint-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .g6-hint-uses {
+            color: #888;
+            font-size: 0.8rem;
+        }
+
+        .g6-start-btn {
+            padding: 15px 50px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            border: none;
+            border-radius: 15px;
+            background: linear-gradient(135deg, #00d4ff, #7b2cbf);
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .g6-start-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 40px rgba(0, 212, 255, 0.3);
+        }
+
+        .g6-start-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .g6-shape-selector {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 10px;
+        }
+
+        .g6-shape-btn {
+            padding: 10px 25px;
+            font-size: 1rem;
+            font-weight: 600;
+            border: 2px solid rgba(255,255,255,0.2);
+            border-radius: 10px;
+            background: rgba(255,255,255,0.05);
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .g6-shape-btn:hover {
+            border-color: #00d4ff;
+            color: #00d4ff;
+        }
+
+        .g6-shape-btn.selected {
+            border-color: #00d4ff;
+            background: rgba(0,212,255,0.1);
+            color: #00d4ff;
+        }
+
+        .g6-turn-indicator {
+            font-size: 1.2rem;
+            font-weight: 600;
+            padding: 10px 25px;
+            border-radius: 12px;
+            border: 2px solid;
+            margin-bottom: 10px;
+        }
+
+        .g6-turn-indicator.p1 {
+            color: #00d4ff;
+            border-color: #00d4ff;
+        }
+
+        .g6-turn-indicator.p2 {
+            color: #ff006e;
+            border-color: #ff006e;
+        }
+
+        /* ===== WINNER OVERLAY ===== */
+        .winner-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.85);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+        }
+
+        .winner-overlay.active {
+            display: flex;
+        }
+
+        .winner-text {
+            font-size: 3.5rem;
+            font-weight: 800;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .winner-details {
+            font-size: 1.3rem;
+            color: #aaa;
+            margin-bottom: 30px;
+            text-align: center;
+            line-height: 1.6;
+        }
+
+        .winner-buttons {
+            display: flex;
+            gap: 20px;
+        }
+
+        .winner-btn {
+            padding: 15px 40px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border: 2px solid;
+            border-radius: 12px;
+            background: transparent;
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .winner-btn.primary {
+            border-color: #00d4ff;
+            color: #00d4ff;
+        }
+
+        .winner-btn.secondary {
+            border-color: #888;
+            color: #888;
+        }
+
+        .winner-btn:hover {
+            transform: scale(1.05);
+            background: rgba(255,255,255,0.05);
+        }
+
+        .g6-math-reveal {
+            background: rgba(0,0,0,0.5);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 10px;
+            width: 100%;
+            max-width: 600px;
+        }
+
+        .g6-math-reveal h3 {
+            color: #00d4ff;
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+        }
+
+        .g6-math-reveal .math-line {
+            color: #ccc;
+            font-family: 'Courier New', monospace;
+            font-size: 0.95rem;
+            line-height: 1.8;
+            margin-bottom: 5px;
+        }
+
+        .g6-math-reveal .math-result {
+            color: #ffd700;
+            font-weight: 700;
+            font-size: 1.1rem;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+
+        @media (max-width: 700px) {
+            .game-title { font-size: 2.2rem; }
+            .g6-shape-area { flex-direction: column; align-items: center; }
+            .g6-player-section { min-width: 280px; width: 100%; max-width: 350px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ===== MENU SCREEN ===== -->
+    <div class="menu-screen" id="menuScreen">
+        <h1 class="game-title">Fill Guess</h1>
+        <p class="subtitle">Math Edition</p>
+        <p class="game-desc">
+            Guess what percentage of a shape is filled with liquid. 
+            Use mathematical hints to calculate the exact answer. 
+            Two players compete — closest guess wins!
+        </p>
+        <div class="game-cards">
+            <div class="game-card" onclick="showGame(6)">
+                <div class="icon">🧮</div>
+                <h2>Fill Percentage Guess</h2>
+                <p>A shape is partially filled with liquid. Both players guess the percentage. Use mathematical hints with dimensions and formulas to calculate the exact fill level!</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== GAME 6: Fill Percentage Guess ===== -->
+    <div class="game-screen" id="game6">
+        <div class="game-header">
+            <button class="back-btn" onclick="backToMenu()">← Back</button>
+            <span class="game-name">Fill Guess - Math Edition</span>
+            <div class="score-board">
+                <div class="score-item p1">
+                    <div class="label">P1</div>
+                    <div class="value" id="g6ScoreP1">0</div>
+                </div>
+                <div class="score-item p2">
+                    <div class="label">P2</div>
+                    <div class="value" id="g6ScoreP2">0</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="g6-container">
+            <div class="g6-shape-selector" id="g6ShapeSelector">
+                <button class="g6-shape-btn selected" data-shape="circle" onclick="g6SelectShape('circle')">Circle</button>
+                <button class="g6-shape-btn" data-shape="square" onclick="g6SelectShape('square')">Square</button>
+                <button class="g6-shape-btn" data-shape="rectangle" onclick="g6SelectShape('rectangle')">Rectangle</button>
+            </div>
+
+            <div class="g6-turn-indicator p1" id="g6TurnIndicator">Player 1's Turn</div>
+
+            <div class="g6-shape-area">
+                <!-- Player 1 Section -->
+                <div class="g6-player-section active" id="g6P1Section">
+                    <div class="g6-player-name p1">Player 1</div>
+                    <div class="g6-canvas-wrapper">
+                        <canvas class="g6-canvas" id="g6P1Canvas" width="280" height="280"></canvas>
+                    </div>
+                    <div class="g6-guess-area">
+                        <div class="g6-guess-label">Your Guess (%)</div>
+                        <input type="number" class="g6-guess-input" id="g6P1Input" min="0" max="100" placeholder="?">
+                        <button class="g6-submit-btn p1" id="g6P1Submit" onclick="g6SubmitGuess(1)">Submit Guess</button>
+                    </div>
+                    <div class="g6-hint-area">
+                        <div class="g6-hint-title">📐 Mathematical Hint</div>
+                        <div class="g6-hint-content" id="g6P1Hint">Press "Get Hint" to see dimensions</div>
+                        <button class="g6-hint-btn" id="g6P1HintBtn" onclick="g6ShowHint(1)">Get Hint</button>
+                        <div class="g6-hint-uses" id="g6P1HintUses">Hints left: 3</div>
+                    </div>
+                    <div class="g6-result" id="g6P1Result"></div>
+                </div>
+
+                <!-- Player 2 Section -->
+                <div class="g6-player-section" id="g6P2Section">
+                    <div class="g6-player-name p2">Player 2</div>
+                    <div class="g6-canvas-wrapper">
+                        <canvas class="g6-canvas" id="g6P2Canvas" width="280" height="280"></canvas>
+                    </div>
+                    <div class="g6-guess-area">
+                        <div class="g6-guess-label">Your Guess (%)</div>
+                        <input type="number" class="g6-guess-input" id="g6P2Input" min="0" max="100" placeholder="?">
+                        <button class="g6-submit-btn p2" id="g6P2Submit" onclick="g6SubmitGuess(2)">Submit Guess</button>
+                    </div>
+                    <div class="g6-hint-area">
+                        <div class="g6-hint-title">📐 Mathematical Hint</div>
+                        <div class="g6-hint-content" id="g6P2Hint">Press "Get Hint" to see dimensions</div>
+                        <button class="g6-hint-btn" id="g6P2HintBtn" onclick="g6ShowHint(2)">Get Hint</button>
+                        <div class="g6-hint-uses" id="g6P2HintUses">Hints left: 3</div>
+                    </div>
+                    <div class="g6-result" id="g6P2Result"></div>
+                </div>
+            </div>
+
+            <div class="g6-math-reveal" id="g6MathReveal" style="display:none;">
+                <h3>📊 Mathematical Solution</h3>
+                <div id="g6MathContent"></div>
+            </div>
+
+            <button class="g6-start-btn" id="g6StartBtn" onclick="g6StartRound()">Start Round</button>
+        </div>
+    </div>
+
+    <!-- ===== WINNER OVERLAY ===== -->
+    <div class="winner-overlay" id="winnerOverlay">
+        <div class="winner-text" id="winnerText">Player 1 Wins!</div>
+        <div class="winner-details" id="winnerDetails"></div>
+        <div class="winner-buttons">
+            <button class="winner-btn primary" onclick="playAgain()">Play Again</button>
+            <button class="winner-btn secondary" onclick="backToMenu()">Main Menu</button>
+        </div>
+    </div>
+
+    <script>
+        // ===== GLOBAL STATE =====
+        let currentGame = 0;
+        let currentGameScores = { p1: 0, p2: 0 };
+
+        function showGame(gameNum) {
+            currentGame = gameNum;
+            document.getElementById('menuScreen').style.display = 'none';
+            document.querySelectorAll('.game-screen').forEach(s => s.classList.remove('active'));
+            document.getElementById('game' + gameNum).classList.add('active');
+            currentGameScores = { p1: 0, p2: 0 };
+            updateScoreDisplay();
+        }
+
+        function backToMenu() {
+            document.getElementById('menuScreen').style.display = 'flex';
+            document.querySelectorAll('.game-screen').forEach(s => s.classList.remove('active'));
+            document.getElementById('winnerOverlay').classList.remove('active');
+            currentGame = 0;
+        }
+
+        function updateScoreDisplay() {
+            if (currentGame === 6) {
+                document.getElementById('g6ScoreP1').textContent = currentGameScores.p1;
+                document.getElementById('g6ScoreP2').textContent = currentGameScores.p2;
+            }
+        }
+
+        function showWinner(winner, details) {
+            const overlay = document.getElementById('winnerOverlay');
+            const text = document.getElementById('winnerText');
+            const det = document.getElementById('winnerDetails');
+
+            if (winner === 'draw') {
+                text.textContent = "It's a Draw!";
+                text.style.color = '#ffd700';
+            } else if (winner === 1) {
+                text.textContent = 'Player 1 Wins!';
+                text.style.color = '#00d4ff';
+            } else if (winner === 2) {
+                text.textContent = 'Player 2 Wins!';
+                text.style.color = '#ff006e';
+            }
+
+            det.textContent = details;
+            overlay.classList.add('active');
+        }
+
+        function playAgain() {
+            document.getElementById('winnerOverlay').classList.remove('active');
+            if (currentGame === 6) g6StartRound();
+        }
+
+        // ===== GAME 6: Fill Percentage Guess =====
+        let g6SelectedShape = 'circle';
+        let g6P1Guess = null;
+        let g6P2Guess = null;
+        let g6P1Submitted = false;
+        let g6P2Submitted = false;
+        let g6P1HintsLeft = 3;
+        let g6P2HintsLeft = 3;
+        let g6CurrentShape = null; // { type, fillPercent, dimensions }
+        let g6P1HintShown = false;
+        let g6P2HintShown = false;
+
+        function g6SelectShape(shape) {
+            g6SelectedShape = shape;
+            document.querySelectorAll('.g6-shape-btn').forEach(btn => {
+                btn.classList.toggle('selected', btn.dataset.shape === shape);
+            });
+        }
+
+        function g6StartRound() {
+            g6P1Guess = null;
+            g6P2Guess = null;
+            g6P1Submitted = false;
+            g6P2Submitted = false;
+            g6P1HintsLeft = 3;
+            g6P2HintsLeft = 3;
+            g6P1HintShown = false;
+            g6P2HintShown = false;
+
+            // Reset UI
+            document.getElementById('g6P1Input').value = '';
+            document.getElementById('g6P2Input').value = '';
+            document.getElementById('g6P1Input').disabled = false;
+            document.getElementById('g6P2Input').disabled = false;
+            document.getElementById('g6P1Submit').disabled = false;
+            document.getElementById('g6P2Submit').disabled = false;
+            document.getElementById('g6P1Result').textContent = '';
+            document.getElementById('g6P2Result').textContent = '';
+            document.getElementById('g6P1Hint').textContent = 'Press "Get Hint" to see dimensions';
+            document.getElementById('g6P2Hint').textContent = 'Press "Get Hint" to see dimensions';
+            document.getElementById('g6P1HintBtn').disabled = false;
+            document.getElementById('g6P2HintBtn').disabled = false;
+            document.getElementById('g6P1HintUses').textContent = 'Hints left: 3';
+            document.getElementById('g6P2HintUses').textContent = 'Hints left: 3';
+            document.getElementById('g6MathReveal').style.display = 'none';
+            document.getElementById('g6StartBtn').disabled = true;
+            document.getElementById('g6StartBtn').textContent = 'Round Active';
+
+            document.getElementById('g6P1Section').classList.add('active');
+            document.getElementById('g6P1Section').classList.remove('submitted');
+            document.getElementById('g6P2Section').classList.remove('active', 'submitted');
+
+            // Generate shape
+            g6GenerateShape();
+
+            // Draw both canvases
+            g6DrawShape('g6P1Canvas', g6CurrentShape);
+            g6DrawShape('g6P2Canvas', g6CurrentShape);
+        }
+
+        function g6GenerateShape() {
+            const type = g6SelectedShape;
+            let fillPercent, dimensions;
+
+            if (type === 'circle') {
+                // Circle: radius and fill height from bottom
+                const radius = Math.floor(Math.random() * 40) + 60; // 60-100
+                fillPercent = Math.floor(Math.random() * 80) + 10; // 10-90%
+
+                // Calculate fill height using circle segment formula
+                // For a given fill percentage, we need to find the chord height
+                const totalArea = Math.PI * radius * radius;
+                const fillArea = (fillPercent / 100) * totalArea;
+
+                // Approximate fill height (simplified)
+                // For small fills, h ≈ (fillPercent/100) * 2r
+                // For better approximation, we use an iterative approach
+                let h = 0;
+                let bestH = 0;
+                let bestDiff = Infinity;
+                for (let testH = 0; testH <= 2 * radius; testH += 0.5) {
+                    const theta = 2 * Math.acos((radius - testH) / radius);
+                    const segmentArea = (radius * radius / 2) * (theta - Math.sin(theta));
+                    const calculatedPercent = (segmentArea / totalArea) * 100;
+                    const diff = Math.abs(calculatedPercent - fillPercent);
+                    if (diff < bestDiff) {
+                        bestDiff = diff;
+                        bestH = testH;
+                    }
+                }
+                h = bestH;
+
+                dimensions = {
+                    radius: radius,
+                    fillHeight: parseFloat(h.toFixed(1)),
+                    totalHeight: radius * 2,
+                    totalArea: Math.round(totalArea),
+                    fillArea: Math.round(fillArea)
+                };
+
+            } else if (type === 'square') {
+                // Square: side length and fill height from bottom
+                const side = Math.floor(Math.random() * 60) + 80; // 80-140
+                fillPercent = Math.floor(Math.random() * 80) + 10; // 10-90%
+                const fillHeight = (fillPercent / 100) * side;
+
+                dimensions = {
+                    side: side,
+                    fillHeight: parseFloat(fillHeight.toFixed(1)),
+                    totalHeight: side,
+                    totalArea: side * side,
+                    fillArea: Math.round((fillPercent / 100) * side * side)
+                };
+
+            } else if (type === 'rectangle') {
+                // Rectangle: width, height, and fill height from bottom
+                const width = Math.floor(Math.random() * 60) + 100; // 100-160
+                const height = Math.floor(Math.random() * 60) + 100; // 100-160
+                fillPercent = Math.floor(Math.random() * 80) + 10; // 10-90%
+                const fillHeight = (fillPercent / 100) * height;
+
+                dimensions = {
+                    width: width,
+                    height: height,
+                    fillHeight: parseFloat(fillHeight.toFixed(1)),
+                    totalHeight: height,
+                    totalArea: width * height,
+                    fillArea: Math.round((fillPercent / 100) * width * height)
+                };
+            }
+
+            g6CurrentShape = {
+                type: type,
+                fillPercent: fillPercent,
+                dimensions: dimensions
+            };
+        }
+
+        function g6DrawShape(canvasId, shape) {
+            const canvas = document.getElementById(canvasId);
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+
+            ctx.clearRect(0, 0, w, h);
+
+            const padding = 20;
+            const drawW = w - padding * 2;
+            const drawH = h - padding * 2;
+
+            if (shape.type === 'circle') {
+                const r = shape.dimensions.radius;
+                const scale = Math.min(drawW / (r * 2), drawH / (r * 2));
+                const cx = w / 2;
+                const cy = h / 2 + r * scale; // Bottom of circle
+                const drawR = r * scale;
+                const fillH = shape.dimensions.fillHeight * scale;
+
+                // Draw empty container (outline)
+                ctx.beginPath();
+                ctx.arc(cx, cy - drawR, drawR, 0, Math.PI * 2);
+                ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+
+                // Draw fill
+                ctx.beginPath();
+                ctx.arc(cx, cy - drawR, drawR, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(0, 212, 255, 0.3)';
+                ctx.fill();
+
+                // Clip to fill height
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(0, cy - fillH, w, fillH);
+                ctx.clip();
+
+                ctx.beginPath();
+                ctx.arc(cx, cy - drawR, drawR, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(0, 212, 255, 0.7)';
+                ctx.fill();
+                ctx.restore();
+
+                // Draw fill line
+                const fillY = cy - fillH;
+                ctx.beginPath();
+                ctx.moveTo(cx - drawR, fillY);
+                ctx.lineTo(cx + drawR, fillY);
+                ctx.strokeStyle = '#00d4ff';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Draw dimension markers
+                ctx.fillStyle = 'rgba(255,255,255,0.5)';
+                ctx.font = '12px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('r=' + shape.dimensions.radius, cx, cy - drawR - 5);
+
+            } else if (shape.type === 'square') {
+                const side = shape.dimensions.side;
+                const scale = Math.min(drawW / side, drawH / side);
+                const drawSide = side * scale;
+                const x = (w - drawSide) / 2;
+                const y = (h - drawSide) / 2;
+                const fillH = (shape.dimensions.fillHeight / side) * drawSide;
+
+                // Draw empty container
+                ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(x, y, drawSide, drawSide);
+
+                // Draw fill
+                ctx.fillStyle = 'rgba(0, 212, 255, 0.7)';
+                ctx.fillRect(x, y + drawSide - fillH, drawSide, fillH);
+
+                // Draw fill line
+                ctx.beginPath();
+                ctx.moveTo(x, y + drawSide - fillH);
+                ctx.lineTo(x + drawSide, y + drawSide - fillH);
+                ctx.strokeStyle = '#00d4ff';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Dimension markers
+                ctx.fillStyle = 'rgba(255,255,255,0.5)';
+                ctx.font = '12px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('s=' + shape.dimensions.side, x + drawSide / 2, y - 5);
+
+            } else if (shape.type === 'rectangle') {
+                const rw = shape.dimensions.width;
+                const rh = shape.dimensions.height;
+                const scale = Math.min(drawW / rw, drawH / rh);
+                const drawW_rect = rw * scale;
+                const drawH_rect = rh * scale;
+                const x = (w - drawW_rect) / 2;
+                const y = (h - drawH_rect) / 2;
+                const fillH = (shape.dimensions.fillHeight / rh) * drawH_rect;
+
+                // Draw empty container
+                ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(x, y, drawW_rect, drawH_rect);
+
+                // Draw fill
+                ctx.fillStyle = 'rgba(0, 212, 255, 0.7)';
+                ctx.fillRect(x, y + drawH_rect - fillH, drawW_rect, fillH);
+
+                // Draw fill line
+                ctx.beginPath();
+                ctx.moveTo(x, y + drawH_rect - fillH);
+                ctx.lineTo(x + drawW_rect, y + drawH_rect - fillH);
+                ctx.strokeStyle = '#00d4ff';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Dimension markers
+                ctx.fillStyle = 'rgba(255,255,255,0.5)';
+                ctx.font = '12px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('w=' + shape.dimensions.width + ', h=' + shape.dimensions.height, x + drawW_rect / 2, y - 5);
+            }
+        }
+
+        function g6ShowHint(player) {
+            if (!g6CurrentShape) return;
+
+            const hintsLeft = player === 1 ? g6P1HintsLeft : g6P2HintsLeft;
+            if (hintsLeft <= 0) return;
+
+            if (player === 1) {
+                g6P1HintsLeft--;
+                g6P1HintShown = true;
+                document.getElementById('g6P1HintUses').textContent = 'Hints left: ' + g6P1HintsLeft;
+                if (g6P1HintsLeft <= 0) document.getElementById('g6P1HintBtn').disabled = true;
+            } else {
+                g6P2HintsLeft--;
+                g6P2HintShown = true;
+                document.getElementById('g6P2HintUses').textContent = 'Hints left: ' + g6P2HintsLeft;
+                if (g6P2HintsLeft <= 0) document.getElementById('g6P2HintBtn').disabled = true;
+            }
+
+            const shape = g6CurrentShape;
+            const dim = shape.dimensions;
+            let hintText = '';
+
+            if (shape.type === 'circle') {
+                hintText = `Shape: Circle
+`;
+                hintText += `Radius (r) = ${dim.radius} units
+`;
+                hintText += `Total Height = ${dim.totalHeight} units
+`;
+                hintText += `Fill Height (h) = ${dim.fillHeight} units
+`;
+                hintText += `Total Area = π × ${dim.radius}² ≈ ${dim.totalArea} sq units
+`;
+                hintText += `
+💡 Formula: Circle Segment Area
+`;
+                hintText += `For a circle filled to height h from bottom:
+`;
+                hintText += `θ = 2×arccos((r-h)/r)
+`;
+                hintText += `Area = (r²/2)×(θ - sin(θ))`;
+
+            } else if (shape.type === 'square') {
+                hintText = `Shape: Square
+`;
+                hintText += `Side Length (s) = ${dim.side} units
+`;
+                hintText += `Total Height = ${dim.totalHeight} units
+`;
+                hintText += `Fill Height (h) = ${dim.fillHeight} units
+`;
+                hintText += `Total Area = ${dim.side} × ${dim.side} = ${dim.totalArea} sq units
+`;
+                hintText += `
+💡 Formula: Rectangle Area
+`;
+                hintText += `Fill Area = s × h = ${dim.side} × ${dim.fillHeight}
+`;
+                hintText += `Percentage = (Fill Area / Total Area) × 100`;
+
+            } else if (shape.type === 'rectangle') {
+                hintText = `Shape: Rectangle
+`;
+                hintText += `Width (w) = ${dim.width} units
+`;
+                hintText += `Height (h) = ${dim.height} units
+`;
+                hintText += `Total Height = ${dim.totalHeight} units
+`;
+                hintText += `Fill Height (f) = ${dim.fillHeight} units
+`;
+                hintText += `Total Area = ${dim.width} × ${dim.height} = ${dim.totalArea} sq units
+`;
+                hintText += `
+💡 Formula: Rectangle Area
+`;
+                hintText += `Fill Area = w × f = ${dim.width} × ${dim.fillHeight}
+`;
+                hintText += `Percentage = (Fill Area / Total Area) × 100`;
+            }
+
+            if (player === 1) {
+                document.getElementById('g6P1Hint').textContent = hintText;
+            } else {
+                document.getElementById('g6P2Hint').textContent = hintText;
+            }
+        }
+
+        function g6SubmitGuess(player) {
+            const input = document.getElementById('g6P' + player + 'Input');
+            const guess = parseFloat(input.value);
+
+            if (isNaN(guess) || guess < 0 || guess > 100) {
+                document.getElementById('g6P' + player + 'Result').textContent = 'Enter a number between 0 and 100';
+                return;
+            }
+
+            if (player === 1) {
+                g6P1Guess = guess;
+                g6P1Submitted = true;
+                input.disabled = true;
+                document.getElementById('g6P1Submit').disabled = true;
+                document.getElementById('g6P1Section').classList.remove('active');
+                document.getElementById('g6P1Section').classList.add('submitted');
+                document.getElementById('g6P1HintBtn').disabled = true;
+                document.getElementById('g6P1Result').textContent = 'Guess submitted: ' + guess + '%';
+            } else {
+                g6P2Guess = guess;
+                g6P2Submitted = true;
+                input.disabled = true;
+                document.getElementById('g6P2Submit').disabled = true;
+                document.getElementById('g6P2Section').classList.remove('active');
+                document.getElementById('g6P2Section').classList.add('submitted');
+                document.getElementById('g6P2HintBtn').disabled = true;
+                document.getElementById('g6P2Result').textContent = 'Guess submitted: ' + guess + '%';
+            }
+
+            if (g6P1Submitted && g6P2Submitted) {
+                g6Evaluate();
+            }
+        }
+
+        function g6Evaluate() {
+            const actual = g6CurrentShape.fillPercent;
+            const diff1 = Math.abs(g6P1Guess - actual);
+            const diff2 = Math.abs(g6P2Guess - actual);
+
+            let winner, details;
+            if (diff1 < diff2) {
+                winner = 1;
+                details = `Actual: ${actual}% | P1 guessed ${g6P1Guess}% (off by ${diff1.toFixed(1)}%) vs P2 guessed ${g6P2Guess}% (off by ${diff2.toFixed(1)}%)`;
+                currentGameScores.p1++;
+            } else if (diff2 < diff1) {
+                winner = 2;
+                details = `Actual: ${actual}% | P2 guessed ${g6P2Guess}% (off by ${diff2.toFixed(1)}%) vs P1 guessed ${g6P1Guess}% (off by ${diff1.toFixed(1)}%)`;
+                currentGameScores.p2++;
+            } else {
+                winner = 'draw';
+                details = `Actual: ${actual}% | Both guessed ${g6P1Guess}% (off by ${diff1.toFixed(1)}%)`;
+            }
+
+            document.getElementById('g6P1Result').textContent = 'Actual: ' + actual + '% | Off by: ' + diff1.toFixed(1) + '%';
+            document.getElementById('g6P2Result').textContent = 'Actual: ' + actual + '% | Off by: ' + diff2.toFixed(1) + '%';
+
+            // Show mathematical solution
+            g6ShowMathSolution();
+
+            updateScoreDisplay();
+            document.getElementById('g6StartBtn').disabled = false;
+            document.getElementById('g6StartBtn').textContent = 'Start Round';
+            showWinner(winner, details);
+        }
+
+        function g6ShowMathSolution() {
+            const shape = g6CurrentShape;
+            const dim = shape.dimensions;
+            let html = '';
+
+            if (shape.type === 'circle') {
+                const r = dim.radius;
+                const h = dim.fillHeight;
+                const totalArea = dim.totalArea;
+
+                // Calculate the actual math
+                const theta = 2 * Math.acos((r - h) / r);
+                const segmentArea = (r * r / 2) * (theta - Math.sin(theta));
+                const calculatedPercent = (segmentArea / totalArea) * 100;
+
+                html += `<div class="math-line">Given: Circle with radius r = ${r} units</div>`;
+                html += `<div class="math-line">Total Area = π × r² = π × ${r}² ≈ ${totalArea} sq units</div>`;
+                html += `<div class="math-line">Fill Height from bottom: h = ${h} units</div>`;
+                html += `<div class="math-line">Distance from center to fill line: d = r - h = ${r} - ${h} = ${(r - h).toFixed(1)} units</div>`;
+                html += `<div class="math-line">Central angle: θ = 2 × arccos(d/r) = 2 × arccos(${(r - h).toFixed(1)}/${r})</div>`;
+                html += `<div class="math-line">θ = ${(theta * 180 / Math.PI).toFixed(2)}° = ${theta.toFixed(4)} radians</div>`;
+                html += `<div class="math-line">Segment Area = (r²/2) × (θ - sin(θ))</div>`;
+                html += `<div class="math-line">Segment Area = (${r}²/2) × (${theta.toFixed(4)} - sin(${theta.toFixed(4)}))</div>`;
+                html += `<div class="math-line">Segment Area = ${(r*r/2).toFixed(1)} × (${theta.toFixed(4)} - ${Math.sin(theta).toFixed(4)})</div>`;
+                html += `<div class="math-line">Segment Area = ${(r*r/2).toFixed(1)} × ${(theta - Math.sin(theta)).toFixed(4)} ≈ ${Math.round(segmentArea)} sq units</div>`;
+                html += `<div class="math-result">Fill Percentage = ${Math.round(segmentArea)} / ${totalArea} × 100 ≈ ${calculatedPercent.toFixed(1)}% (rounded to ${shape.fillPercent}%)</div>`;
+
+            } else if (shape.type === 'square') {
+                const s = dim.side;
+                const fillH = dim.fillHeight;
+                const totalArea = dim.totalArea;
+                const fillArea = Math.round(s * fillH);
+                const calcPercent = (fillArea / totalArea) * 100;
+
+                html += `<div class="math-line">Given: Square with side s = ${s} units</div>`;
+                html += `<div class="math-line">Total Area = s × s = ${s} × ${s} = ${totalArea} sq units</div>`;
+                html += `<div class="math-line">Fill Height from bottom: h = ${fillH} units</div>`;
+                html += `<div class="math-line">Fill Area = s × h = ${s} × ${fillH} = ${fillArea} sq units</div>`;
+                html += `<div class="math-line">Percentage = Fill Area / Total Area × 100</div>`;
+                html += `<div class="math-line">Percentage = ${fillArea} / ${totalArea} × 100 = ${calcPercent.toFixed(1)}%</div>`;
+                html += `<div class="math-result">Answer: ${shape.fillPercent}% (rounded from ${calcPercent.toFixed(1)}%)</div>`;
+
+            } else if (shape.type === 'rectangle') {
+                const w = dim.width;
+                const h = dim.height;
+                const fillH = dim.fillHeight;
+                const totalArea = dim.totalArea;
+                const fillArea = Math.round(w * fillH);
+                const calcPercent = (fillArea / totalArea) * 100;
+
+                html += `<div class="math-line">Given: Rectangle with width w = ${w}, height h = ${h} units</div>`;
+                html += `<div class="math-line">Total Area = w × h = ${w} × ${h} = ${totalArea} sq units</div>`;
+                html += `<div class="math-line">Fill Height from bottom: f = ${fillH} units</div>`;
+                html += `<div class="math-line">Fill Area = w × f = ${w} × ${fillH} = ${fillArea} sq units</div>`;
+                html += `<div class="math-line">Percentage = Fill Area / Total Area × 100</div>`;
+                html += `<div class="math-line">Percentage = ${fillArea} / ${totalArea} × 100 = ${calcPercent.toFixed(1)}%</div>`;
+                html += `<div class="math-result">Answer: ${shape.fillPercent}% (rounded from ${calcPercent.toFixed(1)}%)</div>`;
+            }
+
+            document.getElementById('g6MathContent').innerHTML = html;
+            document.getElementById('g6MathReveal').style.display = 'block';
+        }
+    </script>
+</body>
+</html>
